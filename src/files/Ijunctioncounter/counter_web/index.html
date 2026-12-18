@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Junction Counter and WASD Control</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, Segoe UI, sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 22px; }
+    main { max-width: 860px; margin: auto; }
+    header, section {
+      border: 1px solid #374151;
+      border-radius: 12px;
+      background: #1f2937;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+    }
+    section { padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0 0 16px; }
+    p { color: #9ca3af; line-height: 1.5; }
+    .connect { display: flex; align-items: center; gap: 12px; }
+    #connection { color: #fbbf24; }
+    #connection.connected { color: #34d399; }
+    button {
+      border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer;
+      color: white; background: #374151; font: inherit; font-weight: 650;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: #2563eb; }
+    button.danger { background: #b91c1c; }
+    button.clear { background: #4b5563; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .stat {
+      border: 1px solid #374151; border-radius: 8px; padding: 12px;
+      background: #111827;
+    }
+    .stat span { display: block; color: #9ca3af; font-size: .78rem; }
+    .stat strong { display: block; margin-top: 5px; font-size: 1.12rem; }
+    .controller {
+      display: grid; grid-template-columns: repeat(3, 64px);
+      justify-content: center; gap: 8px; margin: 18px auto;
+    }
+    .controller button { height: 56px; font-size: 1.15rem; }
+    .controller .empty { visibility: hidden; }
+    .speed-head { display: flex; justify-content: space-between; margin-bottom: 8px; }
+    input[type="range"] { width: 100%; accent-color: #60a5fa; }
+    output { color: #93c5fd; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .warning { color: #fbbf24; }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Junction Counter · WASD Drive</h1>
+      <div class="connect">
+        <span id="connection">Disconnected</span>
+        <button id="connectButton" class="primary">Connect USB</button>
+      </div>
+    </header>
+
+    <section>
+      <h2>Counter and robot status</h2>
+      <div class="stats">
+        <div class="stat"><span>Total junctions</span><strong id="count">0</strong></div>
+        <div class="stat"><span>D18 IR sensor</span><strong id="sensor">--</strong></div>
+        <div class="stat"><span>Movement</span><strong id="direction">STOP</strong></div>
+        <div class="stat"><span>Motor commands</span><strong id="motorOutput">0 / 0</strong></div>
+      </div>
+      <div class="actions" style="margin-top: 14px">
+        <button id="clearButton" class="clear" disabled>Reset counter</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Motor control</h2>
+      <div class="speed-head">
+        <label for="speed">Motor PWM</label>
+        <output id="speedValue">150</output>
+      </div>
+      <input id="speed" type="range" min="0" max="255" step="1" value="150" disabled>
+      <div class="controller" aria-label="WASD direction pad">
+        <span class="empty"></span><button data-direction="W" disabled>W</button><span class="empty"></span>
+        <button data-direction="A" disabled>A</button><button id="stopButton" class="danger" disabled>STOP</button><button data-direction="D" disabled>D</button>
+        <span class="empty"></span><button data-direction="S" disabled>S</button><span class="empty"></span>
+      </div>
+      <p>Hold <b>W</b> forward, <b>A</b> pivot left, <b>S</b> reverse, or <b>D</b> pivot right.
+        Releasing the key stops the motors. Space is also an emergency stop.</p>
+    </section>
+
+    <section>
+      <p class="warning"><b>Safety:</b> raise the wheels before testing. The OLED at D36/D37
+        displays the ones digit; the OLED at D34/D35 displays the tens digit. The browser
+        shows the full count. If the USB link is lost while moving, the firmware stops the
+        motors after 1.2 seconds.</p>
+      <p>Use Chrome or Edge on localhost. Close Arduino Serial Monitor before connecting.</p>
+      <div class="actions">
+        <button id="stopAllButton" class="danger" disabled>Stop motors</button>
+      </div>
+      <p id="status" role="status">Connect to the Mega to begin.</p>
+    </section>
+  </main>
+</body>
+</html>
