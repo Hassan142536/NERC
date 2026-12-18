@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111827">
+  <title>Basic Line Follower</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, Segoe UI, sans-serif;
+      background: #111827;
+      color: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 22px; }
+    main { max-width: 760px; margin: auto; }
+    header, section {
+      border: 1px solid #374151;
+      border-radius: 12px;
+      background: #1f2937;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+    }
+    section { padding: 20px; margin-bottom: 16px; }
+    h1 { font-size: 1.25rem; margin: 0; }
+    h2 { font-size: 1rem; margin: 0 0 16px; }
+    p { color: #9ca3af; line-height: 1.5; }
+    .connect { display: flex; align-items: center; gap: 12px; }
+    #connection { color: #fbbf24; }
+    #connection.connected { color: #34d399; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: white;
+      background: #374151;
+      font: inherit;
+      font-weight: 650;
+    }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    button.primary { background: #2563eb; }
+    button.danger { background: #b91c1c; }
+    button.clear { background: #4b5563; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat {
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 12px;
+      background: #111827;
+    }
+    .stat span { display: block; color: #9ca3af; font-size: .78rem; }
+    .stat strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 1.12rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .fields {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    label { display: grid; gap: 6px; color: #d1d5db; }
+    input {
+      width: 100%;
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      padding: 10px;
+      color: #f9fafb;
+      background: #111827;
+      font: inherit;
+      font-variant-numeric: tabular-nums;
+    }
+    select {
+      width: 100%;
+      border: 1px solid #4b5563;
+      border-radius: 8px;
+      padding: 10px;
+      color: #f9fafb;
+      background: #111827;
+      font: inherit;
+    }
+    .sensor-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .sensor-cell {
+      border: 1px solid #374151;
+      border-radius: 8px;
+      padding: 8px 4px;
+      background: #111827;
+      text-align: center;
+    }
+    .sensor-cell.active { border-color: #34d399; background: #064e3b; }
+    .sensor-cell span { display: block; color: #9ca3af; font-size: .75rem; }
+    .sensor-cell strong { display: block; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    .warning { color: #fbbf24; }
+    @media (max-width: 640px) {
+      body { padding: 12px; }
+      header { align-items: flex-start; flex-direction: column; }
+      .stats, .fields { grid-template-columns: 1fr; }
+      .sensor-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Basic Line Follower</h1>
+      <div class="connect">
+        <span id="connection">Disconnected</span>
+        <button id="connectButton" class="primary">Connect USB</button>
+      </div>
+    </header>
+
+    <section>
+      <h2>Run status</h2>
+      <div class="stats">
+        <div class="stat"><span>Junctions counted</span><strong id="count">0</strong></div>
+        <div class="stat"><span>Junction sensor · D18</span><strong id="sensor">--</strong></div>
+        <div class="stat"><span>Robot</span><strong id="runState">STOPPED</strong></div>
+        <div class="stat"><span>Selected target junctions</span><strong id="targetDisplay">6</strong></div>
+        <div class="stat"><span>Left motor command</span><strong id="leftOutput">0</strong></div>
+        <div class="stat"><span>Right motor command</span><strong id="rightOutput">0</strong></div>
+        <div class="stat"><span>Line position error</span><strong id="lineError">0</strong></div>
+        <div class="stat"><span>Detected sensor mask</span><strong id="lineMask">0</strong></div>
+      </div>
+      <div class="sensor-grid" aria-label="Live analog sensor readings">
+        <div class="sensor-cell" id="sensorCell0"><span>A0</span><strong id="sensorValue0">--</strong></div>
+        <div class="sensor-cell" id="sensorCell1"><span>A1</span><strong id="sensorValue1">--</strong></div>
+        <div class="sensor-cell" id="sensorCell2"><span>A2</span><strong id="sensorValue2">--</strong></div>
+        <div class="sensor-cell" id="sensorCell3"><span>A3</span><strong id="sensorValue3">--</strong></div>
+        <div class="sensor-cell" id="sensorCell4"><span>A4</span><strong id="sensorValue4">--</strong></div>
+        <div class="sensor-cell" id="sensorCell5"><span>A5</span><strong id="sensorValue5">--</strong></div>
+        <div class="sensor-cell" id="sensorCell6"><span>A6</span><strong id="sensorValue6">--</strong></div>
+        <div class="sensor-cell" id="sensorCell7"><span>A7</span><strong id="sensorValue7">--</strong></div>
+      </div>
+      <p>Green sensors are currently classified as seeing black. A0 is assumed to be the leftmost sensor.</p>
+    </section>
+
+    <section>
+      <h2>Run configuration</h2>
+      <div class="fields">
+        <label for="targetCount">Stop after junctions (1–255)
+          <input id="targetCount" type="number" min="1" max="255" step="1" value="6" disabled>
+        </label>
+        <label for="leftPwm">Left base PWM (0–255)
+          <input id="leftPwm" type="number" min="0" max="255" step="1" value="150" disabled>
+        </label>
+        <label for="rightPwm">Right base PWM (0–255)
+          <input id="rightPwm" type="number" min="0" max="255" step="1" value="150" disabled>
+        </label>
+        <label for="blackThreshold">Black threshold (0–1023)
+          <input id="blackThreshold" type="number" min="0" max="1023" step="1" value="500" disabled>
+        </label>
+        <label for="blackIsHigh">Black reading
+          <select id="blackIsHigh" disabled>
+            <option value="1" selected>Higher than threshold</option>
+            <option value="0">Lower than threshold</option>
+          </select>
+        </label>
+      </div>
+      <div class="actions" style="margin-top: 16px">
+        <button id="applyButton" class="clear" disabled>Apply settings</button>
+        <button id="runButton" class="primary" disabled>Start run</button>
+        <button id="stopButton" class="danger" disabled>Stop</button>
+        <button id="resetButton" class="clear" disabled>Reset count</button>
+      </div>
+    </section>
+
+    <section>
+      <p class="warning"><b>Safety:</b> raise the wheels before testing and keep a hand near
+        the power switch. The robot stops when it reaches the target junction count. If the
+        USB link is lost while it is running, the firmware stops the motors after 2 seconds.</p>
+      <p>Use Chrome or Edge on localhost. Close Arduino Serial Monitor before connecting.
+        Use the live sensor readings to tune the black threshold and polarity before running.</p>
+      <p id="status" role="status">Connect to the Mega to configure the run.</p>
+    </section>
+  </main>
+</body>
+</html>
